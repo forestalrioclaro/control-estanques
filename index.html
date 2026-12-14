@@ -1027,22 +1027,24 @@ function renderCargaDetail(planta) {
   const byC = new Map();
   for (const c of dayLines) {
     const k = String(c.nCarga);
-    if (!byC.has(k)) byC.set(k, { n: c.nCarga, lineas: 0, m3: 0, kg: 0, ret: 0, sol: c.sol || 0, vol: c.vol || 0 });
+    if (!byC.has(k)) byC.set(k, { n: c.nCarga, lineas: 0, m3: 0, kg: 0, ret: 0, mr: 0, sol: c.sol || 0, vol: c.vol || 0 });
     const g = byC.get(k);
     g.lineas++;
     g.m3 += c.m3;
     g.kg += c.kgAj;
     g.ret += c.m3 * (c.ret || 0) / 0.6;
+    g.mr += c.m3 * (c.ret || 0);
   }
   const list = [...byC.values()].map(g => ({ ...g, cca: (g.sol / 100) * g.vol / 0.6 }))
     .sort((a, b) => Number(a.n) - Number(b.n));
   const tot = list.reduce((a, g) => ({ lineas: a.lineas + g.lineas, m3: a.m3 + g.m3, kg: a.kg + g.kg, cca: a.cca + g.cca, ret: a.ret + g.ret }), { lineas: 0, m3: 0, kg: 0, cca: 0, ret: 0 });
   let html = `<h3>N° de carga · ${fechaCorta(cargaDay)} · ${CARGA_VIEWS[view].label}</h3>`;
-  html += '<table class="ctab"><thead><tr><th title="Identificador de la carga" style="cursor:help">N° carga</th><th class="num" title="Cantidad de líneas de la carga en el informe" style="cursor:help">Líneas</th><th class="num" title="Suma del M3 de las líneas de la carga" style="cursor:help">M3</th><th class="num" title="Suma de los KG ajustados de las líneas de la carga, sin dividir por 0,6" style="cursor:help">KG ajustados</th><th class="num" title="Porcentaje de solución de la carga" style="cursor:help">Solución %</th><th class="num" title="Volumen utilizado de la carga" style="cursor:help">Volumen</th><th class="num" title="Volumen × Solución % ÷ 100 ÷ 0,6" style="cursor:help">KG CCA 60%</th><th class="num" title="Por línea: M3 × Retención real ÷ 0,6; sumado por carga" style="cursor:help">Total por retención</th></tr></thead><tbody>';
+  html += '<table class="ctab"><thead><tr><th title="Identificador de la carga" style="cursor:help">N° carga</th><th class="num" title="Cantidad de líneas de la carga en el informe" style="cursor:help">Líneas</th><th class="num" title="Suma del M3 de las líneas de la carga" style="cursor:help">M3</th><th class="num" title="Suma de los KG ajustados de las líneas de la carga, sin dividir por 0,6" style="cursor:help">KG ajustados</th><th class="num" title="Porcentaje de solución de la carga" style="cursor:help">Solución %</th><th class="num" title="Volumen utilizado de la carga" style="cursor:help">Volumen</th><th class="num" title="Volumen × Solución % ÷ 100 ÷ 0,6" style="cursor:help">KG CCA 60%</th><th class="num" title="Retención real de la carga: promedio ponderado por M3 de las líneas" style="cursor:help">Retención Real</th><th class="num" title="Por línea: M3 × Retención real ÷ 0,6; sumado por carga" style="cursor:help">Total por retención</th></tr></thead><tbody>';
   for (const g of list) {
-    html += `<tr><td>${g.n}</td><td class="num">${g.lineas}</td><td class="num">${fmt2(g.m3)}</td><td class="num">${fmt1(g.kg)}</td><td class="num">${String(g.sol).replace('.', ',')}</td><td class="num">${fmt0(g.vol)}</td><td class="num">${fmt1(g.cca)}</td><td class="num">${fmt1(g.ret)}</td></tr>`;
+    const retReal = g.m3 ? g.mr / g.m3 : 0;
+    html += `<tr><td>${g.n}</td><td class="num">${g.lineas}</td><td class="num">${fmt2(g.m3)}</td><td class="num">${fmt1(g.kg)}</td><td class="num">${String(g.sol).replace('.', ',')}</td><td class="num">${fmt0(g.vol)}</td><td class="num">${fmt1(g.cca)}</td><td class="num">${fmt2(retReal)}</td><td class="num">${fmt1(g.ret)}</td></tr>`;
   }
-  html += `</tbody><tfoot><tr><td>Total del día</td><td class="num">${tot.lineas}</td><td class="num">${fmt2(tot.m3)}</td><td class="num">${fmt1(tot.kg)}</td><td></td><td></td><td class="num">${fmt1(tot.cca)}</td><td class="num">${fmt1(tot.ret)}</td></tr></tfoot></table>`;
+  html += `</tbody><tfoot><tr><td>Total del día</td><td class="num">${tot.lineas}</td><td class="num">${fmt2(tot.m3)}</td><td class="num">${fmt1(tot.kg)}</td><td></td><td></td><td class="num">${fmt1(tot.cca)}</td><td></td><td class="num">${fmt1(tot.ret)}</td></tr></tfoot></table>`;
   $('cargaDetail').innerHTML = html;
 }
 
